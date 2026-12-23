@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ボスはきみだ</title>
+<meta name="claude:search" content="ボス側を操作する縦画面の2Dシューティングゲーム。プレイヤーは画面からはみ出す巨大なロボUFOになり、扇弾・弾の幕・ビーム・追尾ミサイルを組み合わせて、AIが操縦する小さな戦闘機を撃ち落とす。同じ技ばかり使うと見切られる。夕暮れの街の上で戦う16ビット風のドット絵と派手な爆発。逆シューティング、弾幕ゲーム、reverse bullet hell。">
+<meta name="description" content="巨大ロボUFOになって、AIが操縦する飛行機を撃ち落とす逆シューティング。スマホのブラウザで無料。">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website"><meta property="og:title" content="ボスはきみだ"><meta property="og:description" content="巨大ロボUFOになって、AIが操縦する飛行機を撃ち落とす逆シューティング。スマホのブラウザで無料。">
+<meta property="og:url" content="https://norigorira555-jpg.github.io/boss-wa-kimida/"><meta property="og:image" content="https://norigorira555-jpg.github.io/boss-wa-kimida/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+:root{color-scheme:dark;--k:#141220;--steel:#2f3a4f;--light:#8fa3ad;--cream:#fff6d8;--gold:#f2b33d;--red:#d8483e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--k);color:var(--cream);font:16px/1.5 "DotGothic16","Hiragino Kaku Gothic ProN",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#app{height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;position:relative}
+#stage{flex:1;position:relative;overflow:hidden;touch-action:none;background:#241a2e}
+canvas{image-rendering:pixelated;display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#panel{background:var(--steel);padding:9px 10px 12px;border-top:5px solid var(--light);touch-action:none}
+#energy{height:16px;background:var(--k);border:3px solid var(--k);outline:2px solid var(--light);margin:0 3px 12px;overflow:hidden}
+#energy i{display:block;height:100%;transform-origin:left;background:repeating-linear-gradient(90deg,var(--gold) 0 7px,var(--k) 7px 9px)}
+#moves{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#moves button{position:relative;border:3px solid;border-color:var(--light) var(--k) var(--k) var(--light);padding:6px 0 4px;background:#1d1a2f;color:var(--cream);font:inherit;font-size:14px;line-height:1.2;touch-action:none;cursor:pointer}
+#moves .ic canvas{height:40px;width:auto;margin:0 auto 2px}
+#moves button.off .ic{opacity:.35}#moves button.off{color:var(--light)}
+#moves button.down{border-color:var(--k) var(--light) var(--light) var(--k);background:#3d4c66}
+#moves button.no{animation:no .18s 2}
+@keyframes no{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+#moves .eye{position:absolute;right:-6px;top:-12px;opacity:0}#moves .eye canvas{width:32px;height:auto}
+#ult .fill{position:absolute;inset:auto 0 0 0;height:0;background:#8e2f34}
+#ult .ic,#ult span{position:relative}#ult .ic{display:block}
+#ult.ready .fill{display:none}#ult.ready{background:var(--red);border-color:#ffb09a #5a2430 #5a2430 #ffb09a}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}.bar #energy{flex:1;margin:0 3px}
+.top{display:flex;gap:6px}
+.top button{width:44px;height:36px;border:3px solid;border-color:var(--light) var(--k) var(--k) var(--light);background:#1d1a2f;padding:0;display:grid;place-items:center;cursor:pointer}
+.top svg{display:block;width:24px;height:24px}
+#card{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:16px 16px 18px;background:linear-gradient(#14122000 34%,#141220e6 56%)}
+#card[hidden]{display:none}
+#card h1{font:400 clamp(34px,11vw,48px)/1.1 "DotGothic16","Hiragino Kaku Gothic ProN",sans-serif;margin:0 0 8px;color:#fff;text-shadow:4px 0 var(--k),-4px 0 var(--k),0 4px var(--k),0 -4px var(--k),4px 4px var(--red)}
+#card p{margin:0 0 12px;max-width:23em;white-space:pre-line;word-break:keep-all;text-wrap:balance}
+#go{border:4px solid;border-color:#ffe9a8 #8a5a1c #8a5a1c #ffe9a8;background:var(--gold);color:var(--k);font:400 24px/1 "DotGothic16","Hiragino Kaku Gothic ProN",sans-serif;padding:15px 34px;cursor:pointer}
+#go:active{border-color:#8a5a1c #ffe9a8 #ffe9a8 #8a5a1c}
+#pilots{display:flex;gap:8px;margin:0 0 14px}
+#pilots button{width:50px;height:50px;border:3px solid var(--steel);background:#1d1a2f;padding:3px;cursor:pointer;display:grid;place-items:center}
+#pilots button.sel{border-color:#fff;background:#3d4c66}
+#pilots button:disabled{opacity:.3}
+#pilots canvas{width:34px;height:38px}
+@media(prefers-reduced-motion:reduce){#moves button.no{animation:none}}
+@media(max-height:620px){#card{padding-bottom:10px}#card h1{font-size:30px;margin-bottom:4px}#card p{font-size:14px;margin-bottom:6px}#pilots{margin-bottom:8px}#go{padding:10px 30px}#pilots button{width:44px;height:44px}}
+@media(max-height:560px){#moves .ic canvas{height:30px}#card p{margin-bottom:8px}#pilots{margin-bottom:10px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv" aria-label="ゲーム画面。ドラッグでボスが動く"></canvas>
+    <div id="card">
+      <h1 id="ttl">ボスはきみだ</h1>
+      <p id="msg">ドラッグで動き、技で飛行機を撃墜しよう。
+同じ技ばかりだと見切られる。</p>
+      <div id="pilots"></div>
+      <button id="go">はじめる</button>
+    </div>
+  </div>
+  <div id="panel">
+    <div class="bar"><div id="energy"><i></i></div>
+    <div class="top">
+      <button id="mute" aria-label="音の切り替え"></button>
+      <button id="pause" aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></button>
+    </div>
+    </div>
+    <div id="moves"></div>
+  </div>
+</div>
+
+<script id="core">
+// ゲームの中身（画面なしでも動く）。強さの調整はここの数字を変える。
+const W = 360, H = 540;
+const MOUTH = 50; // 頭の中心から口までの距離
+const MOVES = {
+  fan:     { cost: 15, cd: .30 },
+  curtain: { cost: 24, cd: .60 },
+  laser:   { cost: 34, cd: 1.6 },
+  missile: { cost: 27, cd: .60 },
+  ult:     { cost: 0,  cd: 1 },
+};
+// react:弾に気づくまでの秒 / err:弾の位置の読み違い(px) / track:同時に追える弾の数
+// look:何秒先まで読むか / learn:技に慣れる早さ / dps:ボスへの攻撃力
+const PILOTS = [
+  { name: 'みならい', color: '#ffffff', wing: '#e8443a', react: .44, err: 14, track: 11,  look: .55, speed: 150, learn: .10, dps: 1.5, bombs: 0, lives: 3 },
+  { name: 'なかなか', color: '#ffffff', wing: '#2f6fe0', react: .36, err: 11, track: 16, look: .70, speed: 165, learn: .13, dps: 1.7, bombs: 1, lives: 3 },
+  { name: 'うでじまん', color: '#fff4c9', wing: '#f0a400', react: .30, err: 8.5, track: 21, look: .80, speed: 178, learn: .16, dps: 2.0, bombs: 1, lives: 3 },
+  { name: 'エース', color: '#e9e4ff', wing: '#7a3fd0', react: .24, err: 6, track: 27, look: .90, speed: 190, learn: .19, dps: 2.25, bombs: 2, lives: 3 },
+  { name: 'でんせつ', color: '#3a3f4a', wing: '#ffcf3a', react: .18, err: 4, track: 36, look: 1.0, speed: 200, learn: .22, dps: 2.5, bombs: 2, lives: 3 },
+];
+
+class Game {
+  constructor(level = 0, rng = Math.random) {
+    this.p = PILOTS[level]; this.level = level; this.rng = rng;
+    this.t = 0; this.over = null; this.ev = [];
+    this.boss = { x: W / 2, y: 122, tx: W / 2, ty: 122, vx: 0, hp: 100, en: 70, rage: 0, hurt: 0 };
+    this.hero = { x: W / 2, y: 440, vx: 0, vy: 0, lives: this.p.lives, bombs: this.p.bombs, inv: 1.5, dead: 0, panic: 0, dx: 0, dy: 0 };
+    this.bul = []; this.shots = []; this.laser = null; this.storm = 0; this.stormA = 0; this.stormT = 0;
+    this.cd = {}; this.fam = {}; this.kills = {}; this.used = {};
+    for (const k in MOVES) { this.cd[k] = 0; this.fam[k] = 0; this.kills[k] = 0; this.used[k] = 0; }
+    this.thinkT = 0; this.shotT = 0;
+  }
+  emit(type, o) { this.ev.push({ type, ...o }); }
+  can(k) {
+    if (this.over || this.cd[k] > 0) return false;
+    if (k === 'laser' && this.laser) return false;
+    return k === 'ult' ? this.boss.rage >= 100 : this.boss.en >= MOVES[k].cost;
+  }
+  // こぶしの位置（体は頭より少しだけ遅れて動く）
+  side(s, w) { return W / 2 + (this.boss.x - W / 2) * .4 + s * w; }
+  add(k, x, y, a, v, o) {
+    const e = this.rng() * 6.283, m = Math.sqrt(this.rng());
+    this.bul.push({ k, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 6, born: this.t, ex: Math.cos(e) * m, ey: Math.sin(e) * m, ...o });
+  }
+  use(k) {
+    if (!this.can(k)) return false;
+    const b = this.boss, h = this.hero;
+    this.cd[k] = MOVES[k].cd; b.en -= MOVES[k].cost; this.used[k]++;
+    // 見切り: 同じ技は覚えられ、別の技をはさむと忘れる
+    for (const j in this.fam) this.fam[j] = j === k ? Math.min(1, this.fam[j] + this.p.learn) : Math.max(0, this.fam[j] - this.p.learn * .55);
+    const y = b.y + MOUTH, aim = Math.atan2(h.y - y, h.x - b.x);
+    if (k === 'fan') for (let i = -3; i <= 3; i++) this.add(k, b.x, y, aim + i * .15, 215);
+    if (k === 'curtain') {
+      const off = this.rng() * 36;
+      for (let i = 0; i < 10; i++) this.add(k, this.side(i < 5 ? -1 : 1, 140), b.y + 90, Math.PI / 2, 92, { col: 8 + off + i * 36, r: 7 });
+      for (const s of [-1, 1]) this.emit('muzzle', { x: this.side(s, 140), y: b.y + 126, n: 2 });
+    }
+    if (k === 'laser') this.laser = { t: 0, tele: .7, dur: .75, born: this.t };
+    if (k === 'missile') for (let i = -1; i <= 1; i++) this.add(k, b.x + i * 46, b.y + 24, Math.PI / 2 - i * .7, 120, { r: 7, hp: 2, life: 0 });
+    if (k === 'ult') { b.rage = 0; this.storm = 3; this.stormT = 0; }
+    this.emit('use', { k, x: b.x, y });
+    return true;
+  }
+  laserOn() { const l = this.laser; return l && l.t >= l.tele; }
+
+  step(dt) {
+    if (this.over) return;
+    this.t += dt;
+    const b = this.boss, h = this.hero, p = this.p;
+    for (const k in this.cd) this.cd[k] = Math.max(0, this.cd[k] - dt);
+    for (const k in this.fam) this.fam[k] = Math.max(0, this.fam[k] - dt * .008);
+    b.en = Math.min(100, b.en + 15.5 * dt); b.hurt = Math.max(0, b.hurt - dt);
+
+    // ボスの移動
+    const bs = (this.laser ? 85 : 210) * dt, px = b.x;
+    b.tx = Math.max(56, Math.min(W - 56, b.tx)); b.ty = Math.max(112, Math.min(205, b.ty));
+    const bx = b.tx - b.x, by = b.ty - b.y, bd = Math.hypot(bx, by);
+    if (bd > .01) { const m = Math.min(bd, bs); b.x += bx / bd * m; b.y += by / bd * m; }
+    b.vx = (b.x - px) / dt;
+
+    if (this.laser) { this.laser.t += dt; if (this.laser.t > this.laser.tele + this.laser.dur) this.laser = null; }
+    if (this.storm > 0) {
+      this.storm -= dt; this.stormT -= dt;
+      if (this.stormT <= 0) {
+        this.stormT = .11; this.stormA += .23;
+        for (let i = 0; i < 5; i++) this.add('ult', b.x, b.y + MOUTH, this.stormA + i * 1.2566, 150);
+      }
+    }
+
+    // ボスの弾
+    for (const q of this.bul) {
+      if (q.col !== undefined) q.x += (q.col - q.x) * Math.min(1, dt * 5);
+      if (q.k === 'missile') {
+        q.life += dt;
+        let a = Math.atan2(q.vy, q.vx); const v = Math.min(235, 120 + q.life * 65);
+        if (q.life > .25 && q.life < 1.7 && !h.dead) {
+          let d = Math.atan2(h.y - q.y, h.x - q.x) - a; d = Math.atan2(Math.sin(d), Math.cos(d));
+          a += Math.max(-1.5 * dt, Math.min(1.5 * dt, d));
+        }
+        q.vx = Math.cos(a) * v; q.vy = Math.sin(a) * v;
+      }
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      if (q.x < -30 || q.x > W + 30 || q.y > H + 30 || q.y < -40) q.gone = 1;
+    }
+
+    // 自機
+    if (h.dead > 0) {
+      h.dead -= dt;
+      if (h.dead <= 0) { h.dead = 0; h.x = W / 2; h.y = H - 30; h.vx = h.vy = 0; h.inv = 2; }
+    } else {
+      h.inv = Math.max(0, h.inv - dt); h.panic = Math.max(0, h.panic - dt * 2);
+      this.thinkT -= dt;
+      if (this.thinkT <= 0) { this.thinkT = .07; this.think(); }
+      const k = Math.min(1, dt * 14);
+      h.vx += (h.dx * p.speed - h.vx) * k; h.vy += (h.dy * p.speed - h.vy) * k;
+      h.x = Math.max(12, Math.min(W - 12, h.x + h.vx * dt)); h.y = Math.max(270, Math.min(H - 16, h.y + h.vy * dt));
+      this.shotT -= dt;
+      if (this.shotT <= 0) { this.shotT = .13; this.shots.push({ x: h.x - 5, y: h.y - 16 }, { x: h.x + 5, y: h.y - 16 }); this.emit('shot'); }
+      if (!h.inv) {
+        for (const q of this.bul) {
+          if (q.gone) continue;
+          const d = Math.hypot(q.x - h.x, q.y - h.y);
+          if (d < q.r + 3.5) { this.kill(q.k); break; }
+          if (d < q.r + 15 && !q.graze) { q.graze = 1; b.rage = Math.min(100, b.rage + 1); this.emit('graze', { x: (q.x + h.x) / 2, y: (q.y + h.y) / 2 }); }
+        }
+        if (!h.dead && this.laserOn() && Math.abs(h.x - b.x) < 25) this.kill('laser');
+      }
+    }
+
+    // 自機の弾: 顔のまん中は大きく、顔のはしは小さく減る。翼は効かない。近いほど痛い。
+    for (const s of this.shots) {
+      s.y -= 520 * dt;
+      for (const q of this.bul) if (q.k === 'missile' && !q.gone && Math.hypot(q.x - s.x, q.y - s.y) < 13) {
+        s.gone = 1; if (--q.hp <= 0) { q.gone = 1; this.emit('pop', { x: q.x, y: q.y }); } break;
+      }
+      const dx = Math.abs(s.x - b.x);
+      if (!s.gone && s.y < b.y + (dx < 24 ? 44 : dx < 58 ? 22 : -6)) {
+        s.gone = 1; const core = dx < 24;
+        const d = p.dps * .065 * (core ? 1 : dx < 58 ? .3 : 0) * (1 + (b.y - 112) / 93 * .7);
+        b.hp -= d; b.rage = Math.min(100, b.rage + d * 1.5); if (core) b.hurt = .1;
+        this.emit('hurt', { x: s.x, y: s.y, core });
+      }
+      if (s.y < -20) s.gone = 1;
+    }
+    this.bul = this.bul.filter(q => !q.gone); this.shots = this.shots.filter(s => !s.gone);
+    if (b.hp <= 0 && !this.over) { b.hp = 0; this.over = 'lose'; this.emit('lose', { x: b.x, y: b.y }); }
+  }
+  kill(k) {
+    const h = this.hero;
+    h.lives--; this.kills[k]++; this.emit('kill', { x: h.x, y: h.y, k });
+    h.dead = 1.3; h.panic = 0;
+    if (h.lives <= 0) { this.over = 'win'; this.emit('win', { x: h.x, y: h.y }); }
+  }
+
+  // 自機AI: 気づいている弾だけを見て、25通りの動きを先読みし、一番ましな動きを選ぶ
+  think() {
+    const h = this.hero, b = this.boss, p = this.p, seen = [];
+    for (const q of this.bul) {
+      const f = this.fam[q.k], d = Math.hypot(q.x - h.x, q.y - h.y);
+      if (this.t - q.born < p.react * (1 - .6 * f) || d > 260) continue;
+      if (q.vy < 0 && q.y < h.y - 40) continue;
+      const e = p.err * (1 - .65 * f);
+      seen.push({ x: q.x + q.ex * e, y: q.y + q.ey * e, vx: q.vx, vy: q.vy, r: q.r, d });
+    }
+    seen.sort((a, c) => a.d - c.d); if (seen.length > p.track) seen.length = p.track;
+    const L = this.laser && this.t - this.laser.born > p.react * (1 - .6 * this.fam.laser) ? this.laser : null;
+    const n = 10, st = p.look / n;
+    let best = 1e9, bx = 0, by = 0, soon = false;
+    for (let c = 0; c < 25; c++) {
+      const a = c * .7854, dx = c ? Math.cos(a) : 0, dy = c ? Math.sin(a) : 0, go = c > 16 ? .06 : c > 8 ? .18 : 9;
+      let x = h.x, y = h.y, cost = 0, first = false;
+      for (const q of seen) { q.rx = q.x - x; q.ry = q.y - y; }
+      for (let i = 1; i <= n; i++) {
+        const t = i * st, m = Math.min(st, Math.max(0, go - (t - st))) * p.speed;
+        x = Math.max(12, Math.min(W - 12, x + dx * m)); y = Math.max(270, Math.min(H - 16, y + dy * m));
+        for (const q of seen) {
+          // 1コマの間の最接近距離（速い弾のすり抜け見落としを防ぐ）
+          const nx = q.x + q.vx * t - x, ny = q.y + q.vy * t - y, sx = nx - q.rx, sy = ny - q.ry;
+          const u = Math.max(0, Math.min(1, -(q.rx * sx + q.ry * sy) / (sx * sx + sy * sy || 1)));
+          const d = Math.hypot(q.rx + sx * u, q.ry + sy * u) - q.r - 3.5; q.rx = nx; q.ry = ny;
+          if (d < 1) { cost += 100 * (1.3 - i / n); if (t < .3) first = true; } else if (d < 11) cost += (11 - d) * .9;
+        }
+        if (L && L.t + t > L.tele - .12 && L.t + t < L.tele + L.dur) {
+          const d = Math.abs(x - (b.x + b.vx * Math.min(t, this.level > 1 ? .25 : 0))) - 27;
+          if (d < 0) { cost += 60 + -d; if (t < .3 && L.t + t > L.tele) first = true; } else if (d < 14) cost += 14 - d;
+        }
+      }
+      const aimx = L ? h.x : b.x;
+      cost += Math.abs(x - aimx) * .10 + Math.abs(y - 445) * .06 + (x < 40 || x > W - 40 ? 5 : 0) + (c ? .4 : 0);
+      if (dx * h.dx < -.1) cost += L ? 30 : 2; // 迷って左右に往復しない
+      if (cost < best) { best = cost; bx = dx; by = dy; soon = first; }
+    }
+    h.dx = bx; h.dy = by;
+    if (best > 45) h.panic = Math.min(1, h.panic + .35);
+    if (soon && !h.inv && h.bombs > 0 && this.rng() < .22 + this.level * .08) {
+      h.bombs--; h.inv = 1.4; this.bul = []; this.storm = 0; this.laser = null; b.hp = Math.max(1, b.hp - 4);
+      this.emit('bomb', { x: h.x, y: h.y });
+    }
+  }
+}
+</script>
+
+<script>
+{
+const $ = i => document.getElementById(i), cv = $('cv'), g = cv.getContext('2d'), stage = $('stage');
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('boss-' + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem('boss-' + k, JSON.stringify(v)) } catch {} } };
+let open = Math.min(PILOTS.length - 1, store.get('open', 0)), level = open, muted = store.get('mute', false);
+let game = new Game(level), mode = 'title', fx = [], shake = 0, stop = 0, slow = 0, boomed = false, scroll = 0, last = 0, acc = 0, endT = 0;
+
+/* ---------- 技ボタン ---------- */
+const ICON = { fan: ['おうぎ'], curtain: ['まく'], laser: ['ビーム'], missile: ['ついび'], ult: ['いかり'] };
+$('moves').innerHTML = Object.entries(ICON).map(([k, [n]]) => `<button id="${k}" data-k="${k}">${k === 'ult' ? '<i class="fill"></i>' : ''}<b class="ic"></b><span>${n}</span>${k === 'ult' ? '' : '<b class="eye"></b>'}</button>`).join('');
+const btn = [...$('moves').children], want = {};
+const press = k => { if (mode !== 'play') return; want[k] = .35; if (!game.can(k)) { const b = $(k); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); } };
+for (const b of btn) {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('down'); press(b.dataset.k); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => b.classList.remove('down'));
+  b.addEventListener('click', e => { if (e.detail === 0) press(b.dataset.k); });
+}
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- 操作 ---------- */
+let drag = null, scale = 1, ox = 0, oy = 0;
+cv.addEventListener('pointerdown', e => { if (mode !== 'play' || drag) return; try { cv.setPointerCapture(e.pointerId) } catch {} drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+cv.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const b = game.boss;
+  b.tx = Math.max(56, Math.min(W - 56, b.tx + (e.clientX - drag.x) / scale * 1.35));
+  b.ty = Math.max(112, Math.min(205, b.ty + (e.clientY - drag.y) / scale * 1.1));
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (drag && e.pointerId === drag.id) drag = null; });
+const keys = {};
+addEventListener('keydown', e => {
+  if (e.repeat) return; keys[e.key] = 1;
+  const k = { 1: 'fan', 2: 'curtain', 3: 'laser', 4: 'missile', 5: 'ult' }[e.key]; if (k) press(k);
+  if (e.key.startsWith('Arrow')) e.preventDefault();
+  if (e.key === 'p' || e.key === 'Escape') togglePause();
+});
+addEventListener('keyup', e => delete keys[e.key]);
+
+/* ---------- 音 ---------- */
+let ac;
+const audio = () => { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}); } catch {} };
+function tone(f, f2, d, v = .1, type = 'square', wait = 0) {
+  if (muted || !ac || ac.state !== 'running') return;
+  const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime + wait;
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d);
+}
+let nbuf;
+function noise(d, v, f) {
+  if (muted || !ac || ac.state !== 'running') return;
+  if (!nbuf) { nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const c = nbuf.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; }
+  const s = ac.createBufferSource(), l = ac.createBiquadFilter(), a = ac.createGain(), t = ac.currentTime;
+  s.buffer = nbuf; l.type = 'lowpass'; l.frequency.setValueAtTime(f, t); l.frequency.exponentialRampToValueAtTime(80, t + d);
+  a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(l).connect(a).connect(ac.destination); s.start(t); s.stop(t + d);
+}
+const SND = {
+  fan: () => { noise(.3, .22, 1800); tone(240, 70, .25, .13, 'sawtooth'); }, curtain: () => tone(260, 520, .3, .07, 'triangle'),
+  laser: () => { tone(120, 900, .7, .06, 'sawtooth'); tone(420, 55, .8, .16, 'sawtooth', .7); setTimeout(() => game.laser && noise(.9, .3, 3800), 700); },
+  missile: () => { for (let i = 0; i < 3; i++) tone(200, 620, .18, .06, 'square', i * .07); },
+  ult: () => { noise(1.1, .4, 900); tone(95, 48, 1.1, .3, 'sawtooth'); tone(142, 60, 1, .16); },
+};
+
+/* ---------- 絵（ドット絵。1ドット = ゲーム内の2） ---------- */
+const TAU = Math.PI * 2, K = '#141220', { sin, cos, min, max, abs, floor, round } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), PW = 180;
+const rnd = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const Q = { hide: [K, '#22384a', '#3d6473', '#7a9f9a', '#d3dfb8'], horn: ['#4a2f3a', '#8a5a4a', '#c9966a', '#efd09a', '#fff6d8'], wing: ['#3a1830', '#6b2438', '#a63a3c', '#d8653f', '#f2a35a'], eye: ['#a8443a', '#f2b33d', '#fbe6a0', '#ffffff', '#ffffff'], fire: ['#8e2f34', '#d8483e', '#f2b33d', '#fff2c0', '#ffffff'] };
+  const BY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], bay = (x, y) => BY[(y & 3) * 4 + (x & 3)] / 16;
+  function mk(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h); f((a, b, col) => { a |= 0; b |= 0; if (a < 0 || b < 0 || a >= w || b >= h) return; const p = hex(col); im.data.set([p[0], p[1], p[2], 255], (b * w + a) * 4); }); x.putImageData(im, 0, 0); return c; }
+  const orb = (set, cx, cy, rx, ry, ramp, line = true) => { for (let y = floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = floor(cx - rx - 1); x <= cx + rx + 1; x++) { const a = (x + .5 - cx) / rx, b = (y + .5 - cy) / ry, d = a * a + b * b; if (d > 1) { if (line && ((x + .5 - cx) / (rx + 1)) ** 2 + ((y + .5 - cy) / (ry + 1)) ** 2 < 1) set(x, y, K); continue; } const l = max(0, -.5 * a - .62 * b + .6 * Math.sqrt(1 - d)); set(x, y, ramp[clamp(round(l * 4.3 + (bay(x, y) - .5) * .8), 0, 4)]); } };
+  const box = (s, x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) s(x + i, y + j, c); };
+  const poly = (s, P, f) => { const ys = P.map(p => p[1]); for (let y = floor(min(...ys)); y <= max(...ys); y++) { const X = []; P.forEach(([a, b], i) => { const [c, d] = P[(i + 1) % P.length]; if ((b <= y) !== (d <= y)) X.push(a + (y - b) / (d - b) * (c - a)); }); X.sort((a, b) => a - b); for (let i = 0; i < X.length; i += 2) for (let x = round(X[i]); x <= X[i + 1]; x++) s(x, y, x === round(X[i]) || x + 1 > X[i + 1] ? K : f(x, y)); } };
+  Object.assign(Q, { steel: ['#1c2438', '#46586e', '#7d93a3', '#b7c8c9', '#f0f6e6'], navy: [K, '#1f2a44', '#34466a', '#54709a', '#8fb0cc'], red: ['#3a1424', '#7a2232', '#bc3a38', '#e8693f', '#ffbd7a'], gold: ['#4a2a28', '#94582f', '#d59a3c', '#f7cf62', '#fff6c4'], glass: ['#0f3a44', '#1c6f70', '#35ab92', '#8fe6b4', '#f2ffe0'] });
+  // 角を落とした鉄板。ふちは明暗、面は網点
+  const slab = (s, x, y, w, h, R, c = 2) => { for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) { const a = min(i, w - 1 - i), b = min(j, h - 1 - j), o = a + b; if (o < c - 1 || (o < 0)) continue; if (a < 0 || b < 0 || o < c) { s(x + i, y + j, K); continue; } let v = 2.7 - j / h * 1.7 - i / w * .5 + (bay(x + i, y + j) - .5) * .9; if (j < 1 || i < 1) v = 4; else if (j > h - 2 || i > w - 2) v = 0; s(x + i, y + j, R[clamp(round(v), 0, 4)]); } };
+  const rivet = (s, ...P) => { for (const [x, y] of P) { s(x, y, '#ffffff'); s(x + 1, y + 1, K); } };
+  // 巨大ロボUFO
+  const torso = mk(236, 104, s => { for (const k of [-1, 1]) { const X = x => k < 0 ? 118 - x : 118 + x; slab(s, X(74) - 15, 44, 30, 40, Q.navy, 3); orb(s, X(74), 40, 34, 29, Q.red); slab(s, X(76) - 24, 4, 48, 24, Q.steel, 4); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { orb(s, X(76) - 14 + i * 14, 11 + j * 10, 4.4, 3.6, [K, K, K, K, K]); orb(s, X(76) - 14 + i * 14, 11 + j * 10, 2.4, 2.2, Q.gold, false); } box(s, X(74) - 14, 58, 28, 2, '#ffbd7a'); } slab(s, 66, 22, 104, 58, Q.red, 8); slab(s, 78, 58, 80, 34, Q.navy, 6); for (const k of [0, 1]) { slab(s, 74 + k * 56, 32, 32, 18, Q.gold, 3); for (let i = 0; i < 4; i++) box(s, 77 + k * 56, 35 + i * 4, 26, 1, '#4a2a28'); } });
+  const fist = mk(56, 54, s => { slab(s, 14, 0, 28, 18, Q.navy, 3); slab(s, 6, 14, 44, 32, Q.steel, 5); for (let i = 0; i < 4; i++) slab(s, 8 + i * 10, 30, 10, 18, Q.steel, 2); slab(s, 10, 18, 36, 5, Q.red, 1); });
+  const roboHead = mk(140, 78, s => { slab(s, 45, 30, 50, 36, Q.steel, 4); for (const k of [-1, 1]) slab(s, 70 + k * 29 - 5, 36, 10, 22, Q.red, 2); box(s, 48, 38, 44, 13, K); slab(s, 66, 48, 8, 9, Q.gold, 2); for (let i = 0; i < 9; i++) box(s, 49 + i * 5, 60, 2, 5, K); orb(s, 70, 28, 62, 9, Q.navy); orb(s, 70, 25, 63, 8.5, Q.red); orb(s, 70, 22, 38, 6, Q.gold); orb(s, 70, 14, 24, 13, Q.glass); for (let i = 0; i < 5; i++) box(s, 54 + (i >> 1), 14 - i * 1.6, 2, 2, '#f2ffe0'); });
+  const roboJaw = mk(60, 22, s => { slab(s, 9, 2, 42, 17, Q.steel, 4); slab(s, 20, 9, 20, 9, Q.red, 2); box(s, 12, 2, 36, 3, K); });
+  const lamp = (x, y, w, h, hot, a = 0) => { x = round(x); y = round(y); g.fillStyle = hot ? '#d8483e' : '#d59a3c'; g.fillRect(x - w - 1, y - h, w * 2 + 2, h * 2); g.fillStyle = hot ? '#ffb09a' : '#ffe45c'; g.fillRect(x - w, y - h, w * 2, h * 2); g.fillStyle = '#ffffff'; g.fillRect(round(x - w / 2 + a), y - h + 1, w, max(1, h * 2 - 2)); };
+  const core = (x, y, n) => { if (charge > .1) { disc(x, y, 5 + charge * n, '#d8483e'); disc(x, y, 3 + charge * n * .75, '#f2b33d'); disc(x, y, charge * n * .55, '#fff2c0'); } };
+  let podL = 0, podR = 0, fistK = 0; // 砲台の反動、こぶしの反動
+  function robo({ p, t, bx, mx, y, open, hot, e, dead }) {
+    p(torso, mx, y + 12 - rear * 3);
+    for (const k of [-1, 1]) { const q = k < 0 ? podL : podR; if (q > .05) { const x = mx + k * 76, z = y - 24; g.fillStyle = q > .5 ? '#ffffff' : '#f2b33d'; for (let i = -1; i < 2; i++) for (let j = 0; j < 2; j++) g.fillRect(round(x + i * 14) - 2, round(z + j * 10 - 4), 4, 4); } }
+    for (const k of [-1, 1]) { const fy = y + 58 + sin(t * 1.5 + k) * 2 + fistK * 11 + jaw * 5 - charge * 6, fx0 = mx + k * (74 + sin(t * 1.5) * 1.5 - jaw * 6); p(fist, fx0, fy); if (fistK > .1) { disc(fx0, fy + 22, 4 + fistK * 7, '#3b8fc0'); disc(fx0, fy + 22, 2 + fistK * 5, '#eafcf4'); } }
+    g.fillStyle = K; g.fillRect(round(bx - 19), round(y + 14), 38, open + 9); core(bx, y + 26 + open / 2, 10); p(roboJaw, bx, y + 27 + open); p(roboHead, bx, y - 4);
+    if (!dead) { for (const k of [-1, 1]) lamp(bx + k * 11 + e, y + 1.5, 7, hot ? 4 : 3, hot, e * 2); for (let i = 0; i < 9; i++) { g.fillStyle = (i + floor(t * (hot ? 18 : 7))) % 3 ? '#7a2232' : '#fff6c4'; g.fillRect(round(bx - 52 + i * 13) - 1, round(y - 15 + sin((i + .5) / 9 * Math.PI) * 5), 3, 2); } }
+  }
+  const TH = 400, city0 = mk(PW, TH, s => { const R = rnd(11); box(s, 0, 0, PW, TH, '#3d2b42'); // 夕焼けの街。ビルはとても小さい
+    for (const x of [-4, 16, 37, 56, 78, 99, 118, 140, 161]) for (let y = 0; y < TH - 10;) { const w = 15 + (R() * 3 | 0), h = min(10 + (R() * 15 | 0), TH - y - 3), c = [['#9a5543', '#d08a5c', '#5a2f3c'], ['#7a4250', '#a8606a', '#48263a'], ['#b27d52', '#e0ac74', '#6e4240'], ['#55485f', '#7a6880', '#33273f']][R() * 4 | 0]; box(s, x + 3, y + 3, w, h, '#241a2e'); box(s, x, y, w, h, c[0]); box(s, x, y, w, 1, c[1]); box(s, x, y, 1, h, c[1]); box(s, x, y + h - 3, w, 3, c[2]); for (let i = x + 2; i < x + w - 1; i += 2) if (R() < .55) s(i, y + h - 2, R() < .5 ? '#fbe6a0' : '#f2b33d'); if (R() < .5) { box(s, x + 4, y + 3, 5, 4, c[2]); box(s, x + 4, y + 3, 4, 3, c[1]); } y += h + (R() < .25 ? 7 : 3); } });
+  // 街は暗くしずめて、飛行機と弾を目立たせる
+  const city = (() => { const c = document.createElement('canvas'); c.width = PW; c.height = TH; const x = c.getContext('2d'); x.drawImage(city0, 0, 0); x.fillStyle = 'rgba(24,19,40,.52)'; x.fillRect(0, 0, PW, TH); return c; })();
+  const JET = ['.......o.......', '......owo......', '......owo......', '.....owwwo.....', '.....obbwo.....', '.....obbwo.....', '.....owwwo.....', '..o..owwwo..o..', '..o.owwwwwo.o..', '.oooowwwwwoooo.', 'ollllwwlwwllllo', 'olllllllllllldo', '.oooolwlwloooo.', '.....owwwo.....', '....ollwllo....', '....oogogoo....', '......o.o......'];
+  const jetOf = p => mk(17, 19, s => { const on = (x, y) => (JET[y] || '')[x] > '.'; for (let y = -1; y < 18; y++) for (let x = -1; x < 16; x++) { const c = (JET[y] || '')[x]; if (c && c !== '.') s(x + 1, y + 1, { o: K, w: p.color, l: p.wing, d: p.wing, g: '#8fa3ad', b: '#4aa3d8' }[c]); else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) s(x + 1, y + 1, '#fff6d8'); } });
+  const jets = PILOTS.map(jetOf), jetSh = mk(17, 19, s => JET.forEach((r, y) => [...r].forEach((c, x) => c !== '.' && s(x + 1, y + 1, K))));
+  const ICE = ['#22466b', '#3b8fc0', '#8fdcea', '#eafcf4', '#ffffff'], bullet = (r, ramp) => mk(16, 16, s => { orb(s, 8, 8, r + 1.2, r + 1.2, ['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff']); orb(s, 8, 8, r, r, ramp, false); });
+  const BUL = { auto: bullet(2, ['#1c6f70', '#35ab92', '#8fe6b4', '#d9ffd0', '#ffffff']), laser: bullet(2.4, Q.fire), fan: bullet(3.2, Q.fire), curtain: bullet(3.8, ICE), ult: bullet(3.2, ['#8e2f34', '#d8483e', '#ff8a4a', '#ffd23a', '#ffffff']) };
+  const miss = [...Array(16)].map((_, i) => mk(24, 24, s => { const a = i / 16 * TAU, c = cos(a), d = sin(a); for (let j = -1; j <= 1; j += 2) orb(s, 12 - c * 5 - d * j * 3, 12 - d * 5 + c * j * 3, 2, 2, Q.wing); for (let j = -5; j <= 5; j++) orb(s, 12 + c * j, 12 + d * j, 2.6, 2.6, j > 2 ? ['#d8483e', '#d8483e', '#ff6a50', '#ffb09a', '#ffffff'] : ['#8fa3ad', '#b9c7c4', '#e8efe2', '#ffffff', '#ffffff'], j === -5); }));
+  const discs = {}, disc = (x, y, q, c, dens = 1) => { q = round(q); if (q < 0) return; const d = dens >= 1 ? 8 : floor(dens * 8); if (d < 1) return; const o = discs[q + c + d] ??= mk(q * 2 + 3, q * 2 + 3, s => { for (let j = -q; j <= q; j++) { const w = floor(Math.sqrt(q * q - j * j + q * .6)); for (let i = -w; i <= w; i++) if (d > 7 || bay(i + 64, j + 64) < d / 8) s(q + 1 + i, q + 1 + j, c); } }); g.drawImage(o, round(x) - q - 1, round(y) - q - 1); };
+  const veils = {}, veil = (c, d, x, y, w, h) => { d = clamp(round(d * 16), 0, 16); if (!d) return; const o = veils[c + d] ??= g.createPattern(mk(8, 8, s => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) if (bay(i, j) < d / 16) s(i, j, c); }), 'repeat'); g.fillStyle = o; g.fillRect(round(x), round(y), round(w), round(h)); };
+  const FIRE = ['#fff2c0', '#f2b33d', '#d8483e', '#6a5468'];
+  // 文字も1ドットずつの形に直して出す
+  let words = {}; const word = (t, c, z) => words[t + c + z] ??= (() => { const e = document.createElement('canvas'), w = [...t].length * 16 + 4, x0 = e.getContext('2d'); e.width = w * 4; e.height = 80; x0.font = '64px "DotGothic16",sans-serif'; x0.fillStyle = '#fff'; x0.fillText(t, 8, 64); const a = x0.getImageData(0, 0, w * 4, 80).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < 20 && a[((y * 4 + 2) * w * 4 + x * 4 + 2) * 4 + 3] > 127; const m = mk(w, 20, s => { for (let y = 0; y < 20; y++) for (let x = 0; x < w; x++) if (on(x, y)) s(x, y, c); else { let n = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) n |= on(x + i, y + j); if (n) s(x, y, K); } }); const o = document.createElement('canvas'); o.width = w * z; o.height = 20 * z; const g2 = o.getContext('2d'); g2.imageSmoothingEnabled = false; g2.drawImage(m, 0, 0, w * z, 20 * z); return o; })();
+  document.fonts?.load('16px "DotGothic16"', '見切った撃墜！ボム×0123456789あと機ラスト').then(() => { words = {}; }).catch(() => {});
+
+function jetIcon(i) { const c = document.createElement('canvas'); c.width = 17; c.height = 19; c.getContext('2d').drawImage(jets[i], 0, 0); return c; }
+function pilots() {
+  $('pilots').innerHTML = PILOTS.map((p, i) => `<button data-i="${i}" ${i > open ? 'disabled' : ''} class="${i === level ? 'sel' : ''}" aria-label="${p.name}"></button>`).join('');
+  [...$('pilots').children].forEach((b, i) => b.append(jetIcon(i)));
+}
+$('pilots').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; level = +b.dataset.i; game = new Game(level); fx = []; mode = 'title'; $('go').textContent = 'はじめる'; $('ttl').textContent = PILOTS[level].name; $('msg').textContent = ''; pilots(); });
+
+let cw = 180, ch = 270;
+function size() {
+  const vw = stage.clientWidth, vh = stage.clientHeight; if (!vw || !vh) return;
+  if (vw / vh > 180 / 270) { ch = 270; cw = round(270 * vw / vh); } else { cw = 180; ch = round(180 * vh / vw); }
+  cv.width = cw; cv.height = ch; scale = vw / cw / 2; ox = floor((cw - 180) / 2); oy = floor((ch - 270) / 2); draw(performance.now() / 1000);
+}
+let burns = [], glow = 0, punch = 0, tasks = [], jaw = 0, rear = 0, charge = 0, wrath = 0, flash = 0;
+function draw(t) {
+  const G = game, b = G.boss, h = G.hero, a0 = calm ? 0 : shake ** 1.5 * 5, jx = round(sin(t * 110) * a0), jy = round(cos(t * 137) * a0);
+  const p = (c, x, y) => g.drawImage(c, round(x - c.width / 2), round(y - c.height / 2)), rect = (c, x, y, w, q) => { g.fillStyle = c; g.fillRect(round(x), round(y), w, q); };
+  g.setTransform(1, 0, 0, 1, ox + jx, oy + jy); g.imageSmoothingEnabled = false;
+  const L = -ox - 8, R = cw - ox + 8, T = -oy - 8, B = ch - oy + 8, o = round(scroll * 20) % TH;
+  for (let y = o - TH * 2; y < B; y += TH) for (let x = -179; x < R; x += 179) if (y + TH > T && x + 180 > L) g.drawImage(city, x, y);
+  const gone = G.over === 'lose' && endT > 1.5, fall = G.over === 'lose' ? min(1, endT / 1.5) : 0;
+  const bx = b.x / 2 + (b.hurt > 0 && !calm ? round(sin(t * 90)) : 0), by = b.y / 2 - 6 + sin(t * 1.5) * 1.5 + fall * 14, mx = 90 + (b.x / 2 - 90) * .4, hx = h.x / 2, hy = h.y / 2, rec = round(rear * -6), open = round(jaw * 14);
+  for (const q of burns) { const u = q.t / q.d, y = q.y + (scroll - q.s) * 20, z = q.r * (1 - u * .5); disc(q.x, y, q.r, K, .8); disc(q.x, y, q.r * .6, '#3a1424'); for (let i = 0; i < 3; i++) { const f = abs(sin(t * (9 + i * 2) + q.x + i * 2)) * z * .6 + z * .25, x = q.x + (i - 1) * q.r * .55; disc(x, y - f, f * .75, '#d8483e'); disc(x, y - f * .7, f * .5, '#f2b33d'); if (u < .5) disc(x, y - f * .5, f * .25, '#fff2c0'); } }
+  if (glow > .04) veil('#d8483e', glow * .34, L, T, R - L, B - T);
+  if (!gone) { g.globalAlpha = .4; g.fillStyle = K; g.beginPath(); g.ellipse(round(mx + 12), round(by + 62), 104, 24, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
+  if (!h.dead) { g.globalAlpha = .5; p(jetSh, hx + 6, hy + 10); g.globalAlpha = 1; }
+  if (charge > .05 || wrath > .05) { g.globalAlpha = max(charge * .36, wrath * .32); rect(K, L, T, R - L, B - T); g.globalAlpha = 1; }
+  if (!gone) {
+    robo({ p, t, bx, mx, y: by + rec, open, dead: fall > 0, e: clamp((h.x - b.x) / 90, -1, 1) * 1.5, hot: b.rage >= 100 || charge > .6 || wrath > .3 });
+  }
+  if (G.laser) { const l = G.laser, x = round(b.x / 2), y0 = round(by + rec + 34 + open / 2), f = floor(t * 22) % 2;
+    if (!G.laserOn()) { const q = l.t / l.tele, w = round(12 * (1 - q)) + 1; g.fillStyle = '#d8483e'; for (let y = y0; y < B; y += 2) for (let i = -12 + (y >> 1) % 2; i <= 12; i += 2) if (bay(x + i, y) < .25 + q * .5) g.fillRect(x + i, y, 1, 1); rect('#ffffff', x - w, y0, 1, B - y0); rect('#ffffff', x + w, y0, 1, B - y0); }
+    else { for (const [w, d] of [[34, .14], [25, .28], [18, .5]]) veil('#ff6a3a', d, x - w - f, y0, (w + f) * 2, B - y0); disc(x, y0, 15 + f * 2, '#f2b33d'); disc(x, y0, 10 + f * 2, '#ffffff'); const k = min(1, (l.t - l.tele) * 14) * min(1, (l.tele + l.dur - l.t) * 9 + .15); for (let y = y0; y < B; y++) { const w = (8 + min(1, (y - y0) / 26) * 4) * k + sin(y * .5 + t * 50); for (const [m, c] of [[1.35, '#8e2f34'], [1.1, '#d8483e'], [.8, '#f2b33d'], [.5 + f * .08, '#fff2c0'], [.24, '#ffffff']]) { if (m > 1.2 && (y + f) % 2) continue; const v = round(w * m); g.fillStyle = c; g.fillRect(x - v, y, v * 2, 1); } } }
+  }
+  for (const s of G.shots) { rect(K, s.x / 2 - 1.5, s.y / 2 - 4, 3, 7); rect('#ffe45c', s.x / 2 - .5, s.y / 2 - 3, 1, 5); }
+  for (const f of fx) { const u = f.t / f.d;
+    if (f.k === 'ring') { const r = f.r / 2 * (1 - (1 - u) ** 2), n = round(r * 2.4) + 8, w = u < .4 ? 3 : u < .75 ? 2 : 1; g.fillStyle = u < .5 ? '#ffffff' : f.c; for (let i = 0; i < n; i++) g.fillRect(round(f.x / 2 + cos(i / n * TAU) * r), round(f.y / 2 + sin(i / n * TAU) * r), w, w); }
+    else if (f.k === 'star') { const n = f.r / 2 * (1 - u) ** 2, w = 1 + floor(5 * (1 - u)); for (const [m, c] of [[1, f.c], [.6, '#ffffff']]) { const a = round(n * m), b = max(1, round(w * m)); rect(c, f.x / 2 - a, f.y / 2 - b / 2, a * 2, b); rect(c, f.x / 2 - b / 2, f.y / 2 - a * .7, b, a * 1.4); } }
+    else if (f.k === 'bolt') { if (floor(u * 9) % 3 < 2) for (const [w, c] of [[4, '#f2b33d'], [2, '#ffffff']]) { g.fillStyle = c; for (let i = 1; i < f.p.length; i++) { const [x0, y0] = f.p[i - 1], [x1, y1] = f.p[i], n = max(1, round(max(abs(x1 - x0), abs(y1 - y0)))); for (let j = 0; j < n; j++) g.fillRect(round(x0 + (x1 - x0) * j / n - w / 2), round(y0 + (y1 - y0) * j / n), w, 2); } } }
+    else if (f.k === 'frag') { const w = max(1, round(f.r * (1 - u * .6))); rect(K, f.x / 2 - w / 2 - 1, f.y / 2 - w / 2 - 1, w + 2, w + 2); rect(floor(f.t * 24 + f.r) % 3 ? f.c : '#ffffff', f.x / 2 - w / 2, f.y / 2 - w / 2, w, w); }
+    else if (!f.k) { const r = f.r / 2 * (u < .15 ? .5 + u * 4 : 1.25 - u * .7); disc(f.x / 2, f.y / 2, r, FIRE[min(3, f.c + (u > .55 ? 1 : 0))], u < .55 ? 1 : 1.35 - u); if (f.c < 2 && u < .4 && r > 2) disc(f.x / 2 - 1, f.y / 2 - 1, r * .5, '#ffffff'); } }
+  for (const q of G.bul) { const v = Math.hypot(q.vx, q.vy) || 1, dx = q.vx / v, dy = q.vy / v, ice = q.k === 'curtain'; if (q.k === 'missile') for (let i = 1; i < 4; i++) disc(q.x / 2 - dx * (5 + i * 3), q.y / 2 - dy * (5 + i * 3), 4 - i + (floor(t * 30) + i) % 2, i < 2 ? '#fff2c0' : i < 3 ? '#f2b33d' : '#d8483e'); else for (let i = 3; i > 0; i--) disc(q.x / 2 - dx * i * 4, q.y / 2 - dy * i * 4, 4 - i, ice ? '#3b8fc0' : i > 1 ? '#a8323a' : '#d8483e', i > 1 ? .6 : 1); }
+  for (const q of G.bul) if (q.k === 'missile') p(miss[(round(Math.atan2(q.vy, q.vx) / TAU * 16) + 16) % 16], q.x / 2, q.y / 2); else p(BUL[q.k], q.x / 2, q.y / 2);
+  if (!h.dead && G.over !== 'win' && (!h.inv || sin(t * 40) > -.3)) {
+    rect(floor(t * 15) % 2 ? '#ffe45c' : '#ff6a3a', hx - 1, hy + 9, 2, 4 + floor(t * 20) % 3); p(jets[G.level], hx, hy);
+    if (h.panic > .25) for (const k of [-1, 1]) { const y = hy - 8 - (t * 16 % 5), x = hx + k * 11; rect(K, x - 2, y - 2, 4, 6); rect('#9be7ff', x - 1, y - 1, 2, 4); }
+  }
+  if (flash > .05) veil('#fff2c0', flash * .6, L, T, R - L, B - T);
+  for (const f of fx) if (f.k === 'txt') { const u = f.t / f.d; if (u > .8 && floor(t * 30) % 2) continue; const m = word(f.txt, f.c, f.s > 22 ? 2 : 1), z = f.s > 22 ? 1 + max(0, .12 - u) * 9 : 1, w = m.width * z, q = m.height * z; g.drawImage(m, round(f.x / 2 - w / 2), round(f.y / 2 - 11 * min(1, u * 3) - q / 2), round(w), round(q)); }
+  // 体力・残機
+  g.setTransform(1, 0, 0, 1, 0, 0); rect('#f4ead0', 5, 5, cw - 10, 8); rect(K, 6, 6, cw - 12, 6); const n = floor((cw - 14) / 4 * b.hp / 100 + .99); for (let i = 0; i < n; i++) rect(b.hp < 30 ? '#d8483e' : '#f2b33d', 7 + i * 4, 7, 3, 4);
+  if (h.lives > 0) { g.drawImage(jets[G.level], 4, ch - 23); const m = word('×' + h.lives, '#ffffff', 1); g.drawImage(m, 22, ch - 23); } for (let i = 0; i < h.bombs; i++) { const x = cw - 10 - i * 13; disc(x, ch - 9, 5, '#fff6d8'); disc(x, ch - 9, 4, K); rect('#ffe45c', x + 2, ch - 17, 2, 3); }
+}
+
+{ // ボタンの絵
+  const ic = (k, f) => $(k).querySelector('.ic').append(mk(30, 24, f)), F = Q.fire;
+  ic('fan', s => [[4, 7], [9, 15], [15, 19], [21, 15], [26, 7]].forEach(([x, y], i) => orb(s, x, y, i === 2 ? 4 : 3, i === 2 ? 4 : 3, F)));
+  ic('curtain', s => { for (let i = 0; i < 5; i++) { for (let y = 2; y < 13; y += 3) box(s, 3 + i * 6, y, 1, 1, '#3b8fc0'); orb(s, 3.5 + i * 6, 16, 2.6, 2.6, ICE); } });
+  ic('laser', s => { for (let y = 4; y < 24; y++) { const w = 3 + y * .22; box(s, 15 - w - 2, y, w * 2 + 4, 1, '#d8483e'); box(s, 15 - w, y, w * 2, 1, '#f2b33d'); box(s, 15 - w * .5, y, w, 1, '#ffffff'); } orb(s, 15, 4, 8, 3.4, Q.hide); });
+  $('missile').querySelector('.ic').append((() => { const c = mk(30, 24, () => {}), x = c.getContext('2d'); x.drawImage(miss[2], -2, -4); x.drawImage(miss[2], 8, 3); return c; })());
+  ic('ult', s => { slab(s, 4, 5, 22, 17, Q.steel, 3); orb(s, 15, 5, 14, 3, Q.red); for (const k of [-1, 1]) for (let i = 0; i < 6; i++) box(s, 15 + k * (3 + i), 12 - i * .5, 1, 3, i < 1 || i > 4 ? K : '#ffe45c'); box(s, 8, 16, 14, 4, K); for (let i = 0; i < 4; i++) box(s, 9 + i * 3, 16, 2, 2 + i % 2, '#ffffff'); });
+  for (const e of document.querySelectorAll('.eye')) e.append(mk(13, 11, s => { orb(s, 6.500, 5.5, 5.5, 4, ['#f2b33d', '#ffd23a', '#fbe6a0', '#ffffff', '#ffffff']); box(s, 5, 3, 3, 5, K); }));
+}
+/* ---------- 演出 ---------- */
+function burst(x, y, n, v, r) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, q = v * (.2 + Math.random()), smoke = i % 3 === 2; fx.push({ x, y, vx: cos(a) * q, vy: sin(a) * q, r: r * (.5 + Math.random()) * (smoke ? 1.35 : 1), c: smoke ? 3 : i % 3 + (Math.random() < .3 ? 1 : 0), t: 0, d: (.4 + Math.random() * .5) * (smoke ? 1.4 : 1) }); } if (fx.length > 240) fx.splice(0, fx.length - 240); }
+const ring = (x, y, r, c = '#f2b33d', d = .5) => fx.push({ k: 'ring', x, y, r, c, t: 0, d });
+const say = (txt, x, y, s, c, d = .9) => fx.push({ k: 'txt', txt, x: clamp(x, txt.length * (s > 22 ? 18 : 9), W - txt.length * (s > 22 ? 18 : 9)), y, s, c, t: 0, d });
+const thud = (n = 1) => { noise(.5 + n * .35, .4, 2200 + n * 900); tone(170, 32, .4 + n * .2, .3, 'sine'); };
+const star = (x, y, r, c = '#f2b33d', d = .45) => fx.push({ k: 'star', x, y, r, c, t: 0, d });
+const later = (t, f) => tasks.push({ t, f });
+const burn = (x, y, r) => { burns.push({ x: x / 2, y: y / 2, r: r / 2, s: scroll, t: 0, d: 5 + Math.random() * 3 }); if (burns.length > 14) burns.shift(); };
+function frags(x, y, n, v, cs) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, q = v * (.4 + Math.random()); fx.push({ k: 'frag', x, y, vx: cos(a) * q, vy: sin(a) * q, r: 2 + Math.random() * 4, c: cs[i % cs.length], t: 0, d: .6 + Math.random() * .7 }); } }
+function bolt(x0, y0, x1, y1) { const p = []; for (let i = 0; i <= 9; i++) { const u = i / 9, w = i % 9 ? 13 : 0; p.push([(x0 + (x1 - x0) * u) / 2 + (Math.random() - .5) * w, (y0 + (y1 - y0) * u) / 2]); } fx.push({ k: 'bolt', p, t: 0, d: .26 }); }
+// 街への着弾（見た目だけ）。飛行機のそばには落とさない
+function strike(x, y, r, zap) { const h = game.hero; if (Math.hypot(x - h.x, y - h.y) < 75) return; if (zap) bolt(game.side(x < W / 2 ? -1 : 1, 150), game.boss.y - 30, x, y); burst(x, y, 9, 130, r); star(x, y, r * 7); ring(x, y, r * 6, '#f2b33d', .35); burn(x, y, r * 1.3); noise(.35, .16, 1500); }
+const seenAt = {}; let roar = 0, spit = 0, wasOn = false;
+function events() {
+  for (const e of game.ev.splice(0)) {
+    if (e.type === 'use') { SND[e.k](); spit = .22; glow = max(glow, .5); star(e.x, e.y, 130, '#ff8a4a', .3); shake = max(shake, .5); burst(e.x, e.y, 14, 190, 11); if (e.k === 'fan') for (let i = 0; i < 4; i++) later(i * .04, () => burst(game.boss.x, game.boss.y + MOUTH + 12 + i * 16, 4, 110, 12 - i * 2)); ring(e.x, e.y, 60, '#f2b33d', .3);
+      if (e.k === 'ult') { roar = .5; shake = 1.3; stop = .16; punch = 1; glow = 1.2; flash = calm ? 0 : .4; star(e.x, e.y, 520, '#d8483e', .7); for (let i = 0; i < 8; i++) later(.05 + i * .06, () => strike(20 + Math.random() * 320, 240 + Math.random() * 280, 13, true)); for (let i = 0; i < 3; i++) setTimeout(() => mode === 'play' && ring(game.boss.x, game.boss.y + MOUTH, 330, '#d8483e', .7), i * 130); }
+      if (game.fam[e.k] > .5 && !(game.t - seenAt[e.k] < 6)) { seenAt[e.k] = game.t; say('見切った！', game.hero.x, game.hero.y - 34, 18, '#ffe45c'); tone(900, 1300, .12, .06, 'triangle'); } }
+    if (e.type === 'muzzle') { if (e.n === 2) { fistK = 1; star(e.x, e.y, 150, '#3b8fc0', .35); ring(e.x, e.y, 90, '#8fdcea', .4); frags(e.x, e.y, 6, 150, ['#8fdcea', '#eafcf4', '#3b8fc0']); shake = max(shake, .4); noise(.25, .2, 1400); } else if (e.y < game.boss.y + 10) { if (e.x < game.boss.x) podL = 1; else podR = 1; } if (e.n) { burst(e.x, e.y, 3, 80, 7); if (e.n === 1 && e.y > game.boss.y + 10) shake = max(shake, .35); } }
+    if (e.type === 'graze') { frags(e.x, e.y, 3, 120, ['#ffe45c', '#ffffff']); tone(1500, 1900, .04, .025, 'triangle'); }
+    if (e.type === 'hurt' && (e.core || Math.random() < .25)) burst(e.x, e.y, 1, 70, e.core ? 6 : 4);
+    if (e.type === 'pop') { burst(e.x, e.y, 14, 150, 12); star(e.x, e.y, 110); noise(.2, .12, 1500); }
+    if (e.type === 'bomb') { ring(e.x, e.y, 460, '#9be7ff', .8); ring(e.x, e.y, 300, '#ffffff', .7); shake = .9; stop = .12; flash = calm ? 0 : .45; noise(.7, .25, 2500); say('ボム！', e.x, e.y - 34, 20, '#9be7ff'); }
+    if (e.type === 'kill') { const n = game.over === 'win' ? 3 : { laser: 3, ult: 3, missile: 2 }[e.k] || 1; const C = [PILOTS[level].wing, PILOTS[level].color, '#8fa3ad', '#ffffff'];
+      burst(e.x, e.y, 38 + n * 14, 170 + n * 70, 15 + n * 5); frags(e.x, e.y, 14 + n * 6, 260 + n * 60, C); star(e.x, e.y, 340 + n * 150, '#ff8a4a', .55 + n * .1); burn(e.x, e.y, 18 + n * 4); glow = 1; punch = .5 + n * .25;
+      for (let i = 0; i < 3 + n * 2; i++) later(.08 + i * .075, () => { const a = Math.random() * TAU, q = 30 + Math.random() * (40 + n * 22), x = e.x + cos(a) * q, y = e.y + sin(a) * q; burst(x, y, 9, 150, 13 + n * 2); star(x, y, 90 + n * 20); ring(x, y, 55 + n * 12, '#f2b33d', .3); shake = max(shake, .55); noise(.3, .18, 1900); });
+      for (let i = 0; i < n + 2; i++) ring(e.x, e.y, 90 + i * 90, i % 2 ? '#d8483e' : '#f2b33d', .5 + i * .12); shake = .7 + n * .2; stop = .1 + n * .05; slow = .25 + n * .22; flash = calm ? 0 : .3 + n * .13; thud(n); say('撃墜！', e.x, e.y - 105, 26, '#ffffff', 1.1); if (game.hero.lives > 0) say(game.hero.lives === 1 ? 'ラスト1機' : `あと${game.hero.lives}機`, e.x, e.y - 62, 18, '#ffe45c', 1.1); }
+    if (e.type === 'lose') { shake = 1.2; stop = .2; slow = .8; flash = calm ? 0 : .7; thud(3); }
+    if (e.type === 'win' || e.type === 'lose') finish(e.type);
+  }
+}
+function finish(r) {
+  mode = 'end'; endT = 0; boomed = false; drag = null;
+  if (r === 'win') { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .22, .08, 'square', .5 + i * .12)); if (level === open && open < PILOTS.length - 1) { open++; store.set('open', open); } }
+}
+function result() {
+  const win = game.over === 'win', G = game, name = k => k === 'auto' ? 'かたの砲台' : ICON[k][0], top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0];
+  $('ttl').textContent = win ? (level === PILOTS.length - 1 ? '空の支配者！' : 'ボスの勝ち！') : 'やられた…';
+  const total = Object.values(G.used).reduce((a, b) => a + b, 0), [uk, un] = top(G.used), [kk] = top(G.kills);
+  $('msg').textContent = win ? `きめ手は「${name(kk)}」　${Math.round(G.t)}秒` : total && un / total > .5 && uk !== 'ult' ? `「${name(uk)}」にたよりすぎて、\n見切られたかも。` : '相手の真上にいると、たくさん撃たれる。\nねらう時だけ近づこう。';
+  if (win && level < PILOTS.length - 1) { level++; $('go').textContent = 'つぎの相手'; } else $('go').textContent = 'もういちど';
+  mode = 'title'; pilots(); $('card').hidden = false;
+}
+function start() {
+  audio();
+  if (mode === 'pause') { mode = 'play'; $('card').hidden = true; $('pilots').hidden = false; return; }
+  game = new Game(level); fx = []; tasks = []; burns = []; for (const k in want) delete want[k]; for (const k in seenAt) delete seenAt[k];
+  mode = 'play'; $('card').hidden = true; say(PILOTS[level].name, W / 2, 330, 28, '#ffffff', 1.4); tone(300, 600, .25, .08, 'triangle');
+}
+function togglePause() {
+  if (mode === 'play') { mode = 'pause'; drag = null; $('ttl').textContent = 'ひとやすみ'; $('msg').textContent = ''; $('go').textContent = 'つづける'; $('pilots').innerHTML = ''; $('card').hidden = false; }
+  else if (mode === 'pause') start();
+}
+$('go').addEventListener('click', start); $('pause').addEventListener('click', togglePause);
+const muteIcon = () => $('mute').innerHTML = `<svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z" fill="#fff"/>${muted ? '<path d="M16 9l6 6M22 9l-6 6" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>' : '<path d="M16 8q4 4 0 8M19 5q7 7 0 14" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>'}</svg>`;
+$('mute').addEventListener('click', () => { muted = !muted; store.set('mute', muted); muteIcon(); audio(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') togglePause(); });
+
+const bar = document.querySelector('#energy i');
+function ui() {
+  bar.style.width = game.boss.en + '%';
+  for (const b of btn) {
+    const k = b.dataset.k;
+    if (k === 'ult') { b.classList.toggle('ready', game.boss.rage >= 100); b.firstChild.style.height = game.boss.rage + '%'; continue; }
+    b.classList.toggle('off', game.boss.en < MOVES[k].cost || (k === 'laser' && !!game.laser));
+    const f = game.fam[k]; b.lastChild.style.opacity = f < .25 ? 0 : 1; b.lastChild.style.transform = `scale(${f < .5 ? .6 : f < .75 ? .8 : 1.1})`;
+  }
+}
+const DT = 1 / 120;
+function tick(dt) {
+  shake = max(0, shake - dt * 1.9); flash = max(0, flash - dt * 3.2); glow = max(0, glow - dt * 2); punch = max(0, punch - dt * 3.2); cv.style.transform = punch && !calm ? `scale(${1 + punch * .07})` : ''; scroll += dt;
+  if (stop > 0) { stop -= dt; return; }
+  if (slow > 0) { slow -= dt; dt *= .4; }
+  for (const f of fx) { f.t += dt; if (f.vx !== undefined) { f.vx *= 1 - dt * 2.4; f.vy *= 1 - dt * 2.4; f.x += f.vx * dt; f.y += f.vy * dt; } }
+  fx = fx.filter(f => f.t < f.d);
+  for (const q of tasks) if ((q.t -= dt) <= 0) { q.done = 1; q.f(); } tasks = tasks.filter(q => !q.done);
+  for (const q of burns) q.t += dt; burns = burns.filter(q => q.t < q.d);
+  { // ボスの動き: 発射口・のけぞり・光・変形
+    const l = game.laser, k = min(1, dt * 20), on = game.laserOn(), tele = l && !on ? l.t / l.tele : 0; if (mode === 'title' && !game.over && scroll % 2.6 < dt) spit = 1; spit = max(0, spit - dt); roar = max(0, roar - dt);
+    const dead = game.over === 'lose';
+    jaw += ((dead || on || roar ? 1 : game.storm > 0 ? .85 : l ? .25 + tele * .4 : spit ? .8 : .06 + max(0, sin(scroll * 1.5)) * .07) - jaw) * k; rear += ((l && !on ? tele : roar ? -.8 : spit ? -.5 : 0) - rear) * k; charge += ((dead ? 0 : on || game.storm > 0 ? 1 : tele || (spit ? .5 : 0)) - charge) * k; podL = max(0, podL - dt * 7); podR = max(0, podR - dt * 7); fistK = max(0, fistK - dt * 4);
+    if (mode === 'play' && game.boss.hp < 50 && Math.random() < dt * (game.boss.hp < 25 ? 9 : 4)) { const x = game.boss.x + (Math.random() - .5) * 200; burst(x, game.boss.y - 10 + Math.random() * 40, game.boss.hp < 25 ? 3 : 2, 40, 9); }
+    wrath += ((game.storm > 0 && !dead ? 1 : 0) - wrath) * k * .5;
+    if (mode === 'play') { if (tele && Math.random() < dt * 70) { const a = Math.random() * TAU, x = game.boss.x, y = game.boss.y + MOUTH + 14; fx.push({ x: x + cos(a) * 90, y: y + sin(a) * 90, vx: -cos(a) * 330, vy: -sin(a) * 330, r: 7, c: 0, t: 0, d: .3 }); }
+      if (on) { if (!wasOn) { punch = .7; stop = .06; flash = calm ? 0 : .3; star(game.boss.x, game.boss.y + MOUTH, 420, '#ff8a4a', .5); } shake = max(shake, .7); glow = max(glow, .9); if (Math.random() < dt * 55) burst(game.boss.x + (Math.random() - .5) * 50, H - 8, 2, 170, 14); if (Math.random() < dt * 45) { const k = Math.random() < .5 ? -1 : 1; fx.push({ k: 'frag', x: game.boss.x + k * 22, y: 200 + Math.random() * 330, vx: k * (120 + Math.random() * 200), vy: 60 - Math.random() * 160, r: 3, c: '#f2b33d', t: 0, d: .45 }); } if (Math.random() < dt * 9) burn(game.boss.x + (Math.random() - .5) * 26, 240 + Math.random() * 290, 11); }
+      wasOn = on; if (game.storm > 0) { shake = max(shake, .5); glow = max(glow, .55); if (Math.random() < dt * 9) strike(20 + Math.random() * 320, 240 + Math.random() * 290, 11, Math.random() < .6); } }
+  }
+  if (mode === 'play') {
+    const b = game.boss, s = 230 * dt;
+    b.tx += ((keys.ArrowRight || 0) - (keys.ArrowLeft || 0)) * s; b.ty += ((keys.ArrowDown || 0) - (keys.ArrowUp || 0)) * s;
+    for (const k in want) { want[k] -= dt; if (want[k] <= 0 || game.use(k)) delete want[k]; }
+    for (acc += dt; acc >= DT && !game.over; acc -= DT) game.step(DT);
+    events();
+  } else if (mode === 'end') {
+    endT += dt; const b = game.boss;
+    if (game.over === 'lose' && endT < 1.5 && Math.random() < dt * 14) { const x = b.x + (Math.random() - .5) * 240, y = b.y + (Math.random() - .5) * 110; burst(x, y, 14, 170, 17); star(x, y, 160); glow = max(glow, .6); ring(x, y, 70, '#f2b33d', .4); shake = max(shake, .7); noise(.4, .25, 1800); }
+    if (game.over === 'lose' && endT > 1.45 && !boomed) { boomed = true; burst(b.x, b.y + 20, 110, 400, 30); frags(b.x, b.y, 40, 420, ['#bc3a38', '#7d93a3', '#d59a3c', '#54709a']); star(b.x, b.y, 900, '#ff8a4a', .9); punch = 1.3; glow = 1.4; for (let i = 0; i < 4; i++) ring(b.x, b.y, 140 + i * 90, '#f2b33d', .6 + i * .12); flash = calm ? 0 : .8; shake = 1.3; thud(3); }
+    if (endT > (game.over === 'lose' ? 2.7 : 1.7)) result();
+  }
+}
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+  if (mode !== 'pause') tick(dt);
+  draw(now / 1000); ui(); requestAnimationFrame(frame);
+}
+const ro = new ResizeObserver(size); ro.observe(stage);
+muteIcon(); pilots(); size(); requestAnimationFrame(frame);
+window.__t = { set mode(v) { mode = v },  set scroll(v) { scroll = v }, get game() { return game }, start, set level(v) { level = v } };
+}
+</script>
+</body>
+</html>
